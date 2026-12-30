@@ -1,110 +1,63 @@
 # Lupus in Fabula
 
-Versione online del gioco disponibile al [link](https://lupus-in-fabula-rimasto.netlify.app/)
+Browser version of the party game known in English as Werewolf or Mafia. Everyone joins from their own phone, and the app handles roles, night actions and votes for the narrator.
 
-## Tecnologie
+**[Play it online](https://lupus-in-fabula-rimasto.netlify.app/)** (the interface is in Italian)
 
-- **Frontend**: HTML, CSS, JavaScript vanilla (ES modules)
-- **Backend**: Firebase Realtime Database + autenticazione anonima
-- **Font**: Cinzel (titoli) + Lora (testo) via Google Fonts
-- **Dev server**: `npx serve .`
+<p>
+  <img src="docs/lobby.png" width="200" alt="Lobby with QR code and player list">
+  <img src="docs/roles.png" width="200" alt="Role selection">
+  <img src="docs/narrator.png" width="200" alt="Narrator dashboard during the night">
+  <img src="docs/player.png" width="200" alt="Player's role card">
+</p>
 
-## Come si gioca
+## Features
 
-1. Un giocatore crea una partita e diventa il **narratore** (host)
-2. Gli altri giocatori si uniscono tramite il codice a 5 caratteri visibile in lobby
-3. Il narratore configura i ruoli nel tab **Ruoli** e le opzioni nel tab **Opzioni**
-4. La partita inizia con fasi alternate di **notte** e **giorno**
+- **Join in seconds:** a 5-character code or a QR code, no account needed.
+- **26 roles:** 8 on the wolves' side, 15 in the village, 2 special figures and 1 who plays alone.
+- **Narrator dashboard:** guides the night role by role, with undo, a vote counter and an event log.
+- **Player view:** hidden role card, plus silenced and eliminated status.
+- **Dev mode:** bots that fill the lobby and act at night, to test a game without real players.
 
-## Funzionalità
+## How it works
 
-### Lobby
-- Codice partita condivisibile (tap per copiare negli appunti)
-- Navigazione a tab Android-style: **Giocatori** · **Ruoli** · **Opzioni** (host)
-- Griglia ruoli compatta con contatori ± e colori per fazione
-- Redirect automatico al login se non autenticati o codice mancante
+- **Frontend:** HTML, CSS and vanilla JavaScript (ES modules), with no framework and no build step.
+- **Backend:** Firebase Realtime Database with anonymous authentication.
 
-### Narratore (game.html)
-- Dashboard notte sequenziale per ruolo con badge "in attesa" sui ruoli non completati
-- Griglia giocatori giorno con badge morti/silenziati/bot
-- Sezione votazione con contatori ±, evidenziazione condannato e bottone "Manda al Rogo"
-- Modal di riepilogo animato a fine notte con righe colorate per tipo (morte / trasformazione / info)
-- **Undo**: annulla l'ultima azione notturna
-- Log di gioco collassabile con timestamp
+**Roles as plugins.** Each role is a self-contained object in [`roles.js`](assets/js/engine/roles.js). The engine runs them by night priority, without a central switch.
 
-### Giocatore
-- Carta ruolo con reveal/nascondi
-- Banner di stato (silenzio, eliminato)
+**Night pipeline.** Roles interact: one can block another, save a target or turn into a wolf instead of dying. [`nightEngine.js`](assets/js/engine/nightEngine.js) resolves the night in a fixed order: collect the actions, apply saves and transformations, apply deaths and their chain effects, check who has won, then write to the database.
 
-### Dev Mode (host)
-- Attivabile nelle Opzioni di lobby
-- Aggiunge bot con uid univoco per testare senza giocatori reali
-- Pulsante "Scelta Casuale Bot" nella dashboard notte per riempire automaticamente le azioni dei bot
+**Hidden information.** Secret fields are stored separately from public player data, and the [database rules](database.rules.json) let only the player concerned and the narrator read them.
 
-### Opzioni partita
-- **Salta Prima Notte**: nessun ruolo agisce nella notte 1
+## Run it locally
 
-## Ruoli implementati (14)
-
-| Ruolo | Fazione | Descrizione |
-|---|---|---|
-| **Lupo** | Lupi | Sceglie un giocatore da eliminare ogni notte |
-| **Lupo Sciamano** | Lupi | Il bersaglio notturno appare come lupo al veggente |
-| **Figlio del Lupo** | Lupi | Gioca come contadino; se ucciso di notte diventa lupo |
-| **Contadino** | Villaggio | Nessun potere speciale |
-| **Veggente** | Villaggio | Scopre se un giocatore bersaglio è un lupo |
-| **Puttana** | Villaggio | Ospita un giocatore; se i lupi attaccano la sua casa, il bersaglio si salva |
-| **Investigatore** | Villaggio | Scopre se un giocatore esce di casa di notte |
-| **Muto** | Villaggio | Silenzia un giocatore per il giorno successivo |
-| **Prete** | Villaggio | Attacco diurno: uccide il bersaglio se è un lupo, altrimenti muore lui |
-| **Kamikaze** | Villaggio | Alla morte durante il giorno, elimina uno dei votanti |
-| **Amante** | Neutrale | Se la sua casa viene attaccata, muoiono tutti gli amanti presenti |
-| **Mitomane** | Neutrale | La prima notte copia il ruolo di un altro giocatore |
-| **Folle** | Neutrale | Vince se viene eliminato durante il giorno |
-| **Corvo** | Neutrale | Aggiunge un voto extra al bersaglio designato durante le votazioni |
-
-## Architettura
-
-```
-├── index.html              # Pagina iniziale (crea / unisciti)
-├── lobby.html              # Lobby pre-partita con nav a tab
-├── game.html               # Schermata di gioco
-└── assets/
-    ├── js/
-    │   ├── app.js          # Logica pagina iniziale + dialoghi
-    │   ├── firebase.js     # Configurazione Firebase + auth anonima
-    │   ├── lobby.js        # Logica lobby: tab, ruoli, giocatori, bot
-    │   ├── game.js         # Logica di gioco: narratore, giocatore, votazione
-    │   ├── ui.js           # Sistema dialoghi custom (alert/confirm/prompt/toast)
-    │   └── engine/
-    │       ├── roles.js        # Plugin ruoli (14 ruoli, architettura a oggetti)
-    │       ├── nightEngine.js  # Pipeline risoluzione notte (8 step)
-    │       └── eventLog.js     # Log eventi Firebase
-    └── css/
-        ├── base.css        # Design token, font, dialoghi UI, toast
-        ├── style.css       # Landing page
-        ├── lobby.css       # Lobby
-        └── game.css        # Schermata di gioco
+```bash
+npx serve .
 ```
 
-## Struttura Firebase
+The app connects to the Firebase project set in [`firebase.js`](assets/js/firebase.js). To use your own, replace that configuration and publish `database.rules.json`.
+
+## Structure
 
 ```
-games/{gameCode}/
-  host                        # uid host
-  state/
-    status                    # "waiting" | "running" | "ended"
-    phase                     # "night" | "day"
-    nightNumber               # numero notte corrente
-    skipFirstNight            # boolean
-    devMode                   # boolean
-  players/{uid}/
-    name, role, gameRole
-    isAlive, isMuted, isBot
-  roles/{roleName}/
-    count, description
-  nightActions/{uid}/...      # azioni notte per ruolo
-  dayActions/{uid}/...        # voti giorno
-  log/{pushId}/               # log eventi append-only
-    tipo, uid, timestamp, ...
+index.html, lobby.html, game.html   # the three screens
+assets/js/
+  app.js, lobby.js, game.js         # logic of each screen
+  ui.js                             # dialogs and notifications
+  firebase.js                       # configuration and anonymous login
+  engine/
+    roles.js                        # role logic
+    roleData.js                     # role descriptions shown in the app
+    nightEngine.js                  # night resolution
+    eventLog.js, gameReset.js       # event log, new game
+database.rules.json                 # access rules
 ```
+
+## Authors
+
+Tommaso Federici and Matteo Pupo.
+
+## Credits
+
+Icons from [Flaticon](https://www.flaticon.com/): roles and narrator by Freepik, settings and lobby by [Chanut](https://www.flaticon.com/packs/basic-ui-set), roles tab by Dimitry Miroliubov.

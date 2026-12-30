@@ -192,3 +192,11 @@ body::after {
   transition: opacity 0.15s;
 }
 .btn-remove-game:hover { opacity: 1; }
+
+/* ── Crediti ────────────────────────────────────────────────────────────────── */
+.credits {
+  margin: 2.5rem 0 0;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+.credits a { color: inherit; }
